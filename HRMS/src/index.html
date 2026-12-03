@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS - Recruitment & Interview Module</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #64748b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 60px; }
+
+        header {
+            background: white;
+            border-bottom: 2px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title h1 { font-size: 20px; font-weight: 700; color: var(--primary); }
+        .header-title p { font-size: 13px; color: var(--muted); }
+
+        .keycloak-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f8fafc;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .role-badge {
+            background: #dbeafe;
+            color: #1e40af;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .container { max-width: 1240px; margin: 24px auto; padding: 0 16px; }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 18px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        .action-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group { display: flex; gap: 8px; align-items: center; }
+        .filter-group select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: white; font-size: 14px; }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: white; border-color: var(--border); color: var(--text); }
+        .btn-outline:hover { background: #e2e8f0; }
+        .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+        th { background: #f8fafc; padding: 12px 14px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); }
+        td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+        tr:hover { background: #f8fafc; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .badge-applied { background: #e2e8f0; color: #475569; }
+        .badge-inprogress { background: #dbeafe; color: #1e40af; }
+        .badge-selected { background: #dcfce7; color: #15803d; }
+        .badge-rejected { background: #fee2e2; color: #b91c1c; }
+        .badge-pending { background: #fef3c7; color: #b45309; }
+
+        /* Modal */
+        .modal-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 999;
+        }
+        .modal-bg.active { display: flex; }
+        .modal {
+            background: white; border-radius: 10px; width: 100%; max-width: 620px;
+            max-height: 90vh; overflow-y: auto; padding: 24px;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .modal-header h3 { font-size: 18px; font-weight: 700; }
+        .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--muted); }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        .form-full { grid-column: span 2; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px;
+        }
+        .modal-footer { margin-top: 20px; display: flex; justify-content: flex-end; gap: 8px; }
+
+        /* History timeline */
+        .timeline { margin-top: 10px;
+                    border-left: 2px solid var(--border);
+                    padding-left: 18px; }
+        .timeline-item { margin-bottom: 18px; position: relative; }
+        .timeline-item::before {
+            content: ''; position: absolute; left: -24px; top: 4px; width: 10px; height: 10px;
+            border-radius: 50%; background: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <h1>HRMS &bull; Recruitment & Interviews</h1>
+            <p>Module for candidate profiles, interview scheduling, and multi-round results</p>
+        </div>
+        <div class="keycloak-box">
+            <span>Logged in as: <strong>Aditya Singh</strong></span>
+            <span class="role-badge">HR_RECRUITER</span>
+            <span style="color: var(--muted);">&bull; User ID from Keycloak</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Tab navigation -->
+        <div class="tabs">
+            <button class="tab-btn active" id="btnTabCandidates" onclick="switchTab('candidates')">1. Candidate Profiles</button>
+            <button class="tab-btn" id="btnTabInterviews" onclick="switchTab('interviews')">2. Interview Process & History</button>
+        </div>
+
+        <!-- 1. CANDIDATES TAB -->
+        <div id="tabCandidates">
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                <div style="font-size: 13px; color: #1e40af;">
+                    <strong>Candidate Self-Submission Link:</strong> Share this link with candidates so they can submit their own profiles: <code>http://localhost:8080/apply.html</code>
+                </div>
+                <a href="/apply.html" target="_blank" class="btn btn-outline btn-sm" style="text-decoration: none; font-weight: 600;">Open Candidate Form &rarr;</a>
+            </div>
+
+            <div class="action-row">
+                <button class="btn btn-primary" onclick="openAddCandidateModal()">+ Add New Candidate</button>
+                <button class="btn btn-outline" onclick="loadCandidates()">Refresh List</button>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email & Phone</th>
+                            <th>Exp & Company</th>
+                            <th>CTC (Current / Exp)</th>
+                            <th>Notice</th>
+                            <th>Status</th>
+                            <th>Current Stage</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="candidatesTbody">
+                        <tr><td colspan="8" style="text-align: center; padding: 20px;">Loading candidate records...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. INTERVIEWS TAB -->
+        <div id="tabInterviews" style="display: none;">
+            <div class="action-row">
+                <div class="filter-group">
+                    <label style="font-size: 13px; font-weight: 600;">Filter Round:</label>
+                    <select id="filterRound" onchange="filterInterviews()">
+                        <option value="">All Rounds (R1, R2, HR)</option>
+                        <option value="R1">R1</option>
+                        <option value="R2">R2</option>
+                        <option value="HR">HR Round</option>
+                    </select>
+
+                    <label style="font-size: 13px; font-weight: 600; margin-left: 10px;">Outcome:</label>
+                    <select id="filterResult" onchange="filterInterviews()">
+                        <option value="">All (Selected & Rejected)</option>
+                        <option value="SELECTED">Selected / Moved Next</option>
+                        <option value="REJECTED">Rejected / Ended</option>
+                        <option value="PENDING">Pending / Scheduled</option>
+                    </select>
+                </div>
+                <button class="btn btn-outline" onclick="loadInterviews()">Refresh Interviews</button>
+            </div>
+
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Candidate</th>
+                            <th>Interview Round</th>
+                            <th>Interviewer (Keycloak)</th>
+                            <th>Date & Time</th>
+                            <th>Mode</th>
+                            <th>Result</th>
+                            <th>Remarks / Feedback</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="interviewsTbody">
+                        <tr><td colspan="8" style="text-align: center; padding: 20px;">Loading interviews...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD CANDIDATE -->
+    <div class="modal-bg" id="modalAddCandidate">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Add Candidate Profile</h3>
+                <button class="close-btn" onclick="closeModal('modalAddCandidate')">&times;</button>
+            </div>
+            <form id="formAddCandidate" onsubmit="saveCandidate(event)">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Name *</label>
+                        <input type="text" id="add_name" required placeholder="Full Name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="add_email" required placeholder="email@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone *</label>
+                        <input type="text" id="add_phone" required placeholder="Contact Number">
+                    </div>
+                    <div class="form-group">
+                        <label>Experience (Years) *</label>
+                        <input type="number" step="0.5" id="add_experience" required placeholder="e.g. 3.5">
+                    </div>
+                    <div class="form-group">
+                        <label>Current Company</label>
+                        <input type="text" id="add_company" placeholder="Current Employer">
+                    </div>
+                    <div class="form-group">
+                        <label>Notice Period (Days)</label>
+                        <input type="number" id="add_notice" placeholder="e.g. 30">
+                    </div>
+                    <div class="form-group">
+                        <label>Current CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="add_current_ctc" placeholder="e.g. 6.0">
+                    </div>
+                    <div class="form-group">
+                        <label>Expected CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="add_expected_ctc" placeholder="e.g. 10.0">
+                    </div>
+                    <div class="form-group form-full">
+                        <label>Resume Link / File URL</label>
+                        <input type="text" id="add_resume" placeholder="https://storage... or drive link">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modalAddCandidate')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT CANDIDATE -->
+    <div class="modal-bg" id="modalEditCandidate">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Update Candidate Details</h3>
+                <button class="close-btn" onclick="closeModal('modalEditCandidate')">&times;</button>
+            </div>
+            <form id="formEditCandidate" onsubmit="updateCandidate(event)">
+                <input type="hidden" id="edit_id">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="edit_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="text" id="edit_phone" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Experience (Years)</label>
+                        <input type="number" step="0.5" id="edit_experience">
+                    </div>
+                    <div class="form-group">
+                        <label>Current Company</label>
+                        <input type="text" id="edit_company">
+                    </div>
+                    <div class="form-group">
+                        <label>Notice Period (Days)</label>
+                        <input type="number" id="edit_notice">
+                    </div>
+                    <div class="form-group">
+                        <label>Current CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="edit_current_ctc">
+                    </div>
+                    <div class="form-group">
+                        <label>Expected CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="edit_expected_ctc">
+                    </div>
+                    <div class="form-group form-full">
+                        <label>Resume Link</label>
+                        <input type="text" id="edit_resume">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modalEditCandidate')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: SCHEDULE INTERVIEW -->
+    <div class="modal-bg" id="modalSchedule">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Schedule Interview</h3>
+                <button class="close-btn" onclick="closeModal('modalSchedule')">&times;</button>
+            </div>
+            <form id="formSchedule" onsubmit="scheduleInterview(event)">
+                <input type="hidden" id="sched_cand_id">
+                <div class="form-grid">
+                    <div class="form-group form-full">
+                        <label>Candidate</label>
+                        <input type="text" id="sched_cand_name" readonly style="background: #f8fafc; font-weight: 600;">
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Round *</label>
+                        <select id="sched_round" required>
+                            <option value="R1">R1 (Round 1)</option>
+                            <option value="R2">R2 (Round 2)</option>
+                            <option value="HR Round">HR Round (Final)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Keycloak Interviewer *</label>
+                        <select id="sched_interviewer" required>
+                            <option value="">Loading Keycloak employees...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date *</label>
+                        <input type="date" id="sched_date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Time *</label>
+                        <input type="time" id="sched_time" required value="14:00">
+                    </div>
+                    <div class="form-group">
+                        <label>Interview Mode *</label>
+                        <select id="sched_mode">
+                            <option value="Online (Google Meet)">Online (Google Meet)</option>
+                            <option value="Online (Microsoft Teams)">Online (Microsoft Teams)</option>
+                            <option value="In-Person">In-Person</option>
+                            <option value="Telephonic">Telephonic</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Meeting Link / Venue</label>
+                        <input type="text" id="sched_link" placeholder="e.g. https://meet.google.com/xyz">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modalSchedule')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Schedule Interview</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: UPDATE RESULT (SELECTED / REJECTED) -->
+    <div class="modal-bg" id="modalResult">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Update Interview Result</h3>
+                <button class="close-btn" onclick="closeModal('modalResult')">&times;</button>
+            </div>
+            <form id="formResult" onsubmit="saveInterviewResult(event)">
+                <input type="hidden" id="res_round_id">
+                <div class="form-grid">
+                    <div class="form-group form-full">
+                        <label>Round</label>
+                        <input type="text" id="res_round_name" readonly style="background: #f8fafc; font-weight: 600;">
+                    </div>
+                    <div class="form-group form-full">
+                        <label>Interview Result *</label>
+                        <select id="res_outcome" required>
+                            <option value="SELECTED">Selected &rarr; Move to Next Round</option>
+                            <option value="REJECTED">Rejected &rarr; End Interview Process</option>
+                        </select>
+                    </div>
+                    <div class="form-group form-full">
+                        <label>Remarks / Feedback *</label>
+                        <textarea id="res_remarks" rows="3" required placeholder="Enter remarks on performance and decision..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modalResult')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Result</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: VIEW CANDIDATE HISTORY -->
+    <div class="modal-bg" id="modalHistory">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="historyTitle">Interview History</h3>
+                <button class="close-btn" onclick="closeModal('modalHistory')">&times;</button>
+            </div>
+            <div id="historyDetails"></div>
+            <div class="timeline" id="historyTimeline"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" onclick="closeModal('modalHistory')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8080/api/v1';
+        let allInterviewsList = [];
+
+        function switchTab(tab) {
+            document.getElementById('btnTabCandidates').classList.toggle('active', tab === 'candidates');
+            document.getElementById('btnTabInterviews').classList.toggle('active', tab === 'interviews');
+            document.getElementById('tabCandidates').style.display = (tab === 'candidates') ? 'block' : 'none';
+            document.getElementById('tabInterviews').style.display = (tab === 'interviews') ? 'block' : 'none';
+            if (tab === 'interviews') loadInterviews();
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // 1. Load Interviewers from Keycloak
+        async function loadKeycloakEmployees() {
+            try {
+                const res = await fetch(`${API}/employees/interviewers`);
+                const employees = await res.json();
+                const sel = document.getElementById('sched_interviewer');
+                sel.innerHTML = '<option value="">-- Choose Keycloak Interviewer --</option>';
+                employees.forEach(emp => {
+                    sel.innerHTML += `<option value="${emp.id}" data-name="${emp.fullName}" data-email="${emp.email}">${emp.fullName} (${emp.email})</option>`;
+                });
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        // 2. Candidate Profiles
+        async function loadCandidates() {
+            try {
+                const res = await fetch(`${API}/candidates`);
+                const candidates = await res.json();
+                const tbody = document.getElementById('candidatesTbody');
+
+                if (!candidates || candidates.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">No candidates added yet.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = candidates.map(c => {
+                    const isRejected = (c.overallStatus || '').toUpperCase() === 'REJECTED';
+                    const isSelected = (c.overallStatus || '').toUpperCase() === 'SELECTED';
+                    let badgeClass = 'badge-applied';
+                    if (c.overallStatus === 'IN_PROGRESS') badgeClass = 'badge-inprogress';
+                    if (isSelected) badgeClass = 'badge-selected';
+                    if (isRejected) badgeClass = 'badge-rejected';
+
+                    return `
+                        <tr>
+                            <td><strong>${escape(c.name)}</strong></td>
+                            <td><div>${escape(c.email)}</div><div style="font-size: 11px; color: var(--muted);">${escape(c.phone || '')}</div></td>
+                            <td>${c.experienceYears || 0} yrs &bull; ${escape(c.currentCompany || 'N/A')}</td>
+                            <td>₹ ${c.currentCtc || '-'} / ₹ ${c.expectedCtc || '-'} LPA</td>
+                            <td>${c.noticePeriod ? c.noticePeriod + ' days' : '-'}</td>
+                            <td><span class="badge ${badgeClass}">${c.overallStatus || 'APPLIED'}</span></td>
+                            <td><span style="font-size: 12px; font-weight: 500;">${escape(c.currentStage || 'Application Received')}</span></td>
+                            <td>
+                                <div style="display: flex; gap: 4px;">
+                                    ${!isRejected && !isSelected ? `
+                                        <button class="btn btn-primary btn-sm" onclick="openScheduleModal('${c.id}', '${escape(c.name)}')">Schedule</button>
+                                    ` : ''}
+                                    <button class="btn btn-outline btn-sm" onclick="viewHistory('${c.id}')">History</button>
+                                    <button class="btn btn-outline btn-sm" onclick="openEditCandidateModal('${c.id}')">Edit</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch(e) {
+                document.getElementById('candidatesTbody').innerHTML = '<tr><td colspan="8" style="color: red; text-align: center;">Backend server not connected on port 8080!</td></tr>';
+            }
+        }
+
+        function openAddCandidateModal() {
+            document.getElementById('formAddCandidate').reset();
+            openModal('modalAddCandidate');
+        }
+
+        async function saveCandidate(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('add_name').value,
+                email: document.getElementById('add_email').value,
+                phone: document.getElementById('add_phone').value,
+                experienceYears: parseFloat(document.getElementById('add_experience').value) || 0,
+                currentCompany: document.getElementById('add_company').value,
+                noticePeriod: parseInt(document.getElementById('add_notice').value) || null,
+                currentCtc: parseFloat(document.getElementById('add_current_ctc').value) || null,
+                expectedCtc: parseFloat(document.getElementById('add_expected_ctc').value) || null,
+                resumeUrl: document.getElementById('add_resume').value
+            };
+
+            const res = await fetch(`${API}/candidates`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal('modalAddCandidate');
+                loadCandidates();
+                alert('Candidate profile saved!');
+            } else {
+                const err = await res.json();
+                alert(err.message || 'Error saving candidate');
+            }
+        }
+
+        async function openEditCandidateModal(id) {
+            const res = await fetch(`${API}/candidates/${id}`);
+            const c = await res.json();
+            document.getElementById('edit_id').value = c.id;
+            document.getElementById('edit_name').value = c.name || '';
+            document.getElementById('edit_phone').value = c.phone || '';
+            document.getElementById('edit_experience').value = c.experienceYears || '';
+            document.getElementById('edit_company').value = c.currentCompany || '';
+            document.getElementById('edit_notice').value = c.noticePeriod || '';
+            document.getElementById('edit_current_ctc').value = c.currentCtc || '';
+            document.getElementById('edit_expected_ctc').value = c.expectedCtc || '';
+            document.getElementById('edit_resume').value = c.resumeUrl || '';
+            openModal('modalEditCandidate');
+        }
+
+        async function updateCandidate(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit_id').value;
+            const data = {
+                name: document.getElementById('edit_name').value,
+                phone: document.getElementById('edit_phone').value,
+                experienceYears: parseFloat(document.getElementById('edit_experience').value) || 0,
+                currentCompany: document.getElementById('edit_company').value,
+                noticePeriod: parseInt(document.getElementById('edit_notice').value) || null,
+                currentCtc: parseFloat(document.getElementById('edit_current_ctc').value) || null,
+                expectedCtc: parseFloat(document.getElementById('edit_expected_ctc').value) || null,
+                resumeUrl: document.getElementById('edit_resume').value
+            };
+
+            const res = await fetch(`${API}/candidates/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal('modalEditCandidate');
+                loadCandidates();
+                alert('Candidate details updated!');
+            } else {
+                alert('Error updating details');
+            }
+        }
+
+        // 3. Interview Scheduling
+        function openScheduleModal(candId, candName) {
+            document.getElementById('formSchedule').reset();
+            document.getElementById('sched_cand_id').value = candId;
+            document.getElementById('sched_cand_name').value = candName;
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            document.getElementById('sched_date').value = d.toISOString().split('T')[0];
+            openModal('modalSchedule');
+        }
+
+        async function scheduleInterview(e) {
+            e.preventDefault();
+            const sel = document.getElementById('sched_interviewer');
+            const opt = sel.selectedOptions[0];
+
+            const data = {
+                candidateId: document.getElementById('sched_cand_id').value,
+                roundName: document.getElementById('sched_round').value,
+                interviewerId: opt.value,
+                interviewerName: opt.getAttribute('data-name'),
+                interviewerEmail: opt.getAttribute('data-email'),
+                scheduledDate: document.getElementById('sched_date').value,
+                scheduledTime: document.getElementById('sched_time').value + ':00',
+                mode: document.getElementById('sched_mode').value,
+                meetingLink: document.getElementById('sched_link').value
+            };
+
+            const res = await fetch(`${API}/interviews`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal('modalSchedule');
+                loadCandidates();
+                alert('Interview scheduled successfully!');
+            } else {
+                const err = await res.json();
+                alert(err.message || 'Error scheduling interview');
+            }
+        }
+
+        // 4. Interviews & Results View
+        async function loadInterviews() {
+            try {
+                const res = await fetch(`${API}/interviews`);
+                allInterviewsList = await res.json();
+                filterInterviews();
+            } catch(e) {
+                console.error(e);
+            }
+        }
+
+        function filterInterviews() {
+            const roundFilter = document.getElementById('filterRound').value.toLowerCase();
+            const resultFilter = document.getElementById('filterResult').value;
+
+            const filtered = allInterviewsList.filter(item => {
+                const matchRound = !roundFilter || (item.roundName || '').toLowerCase().includes(roundFilter);
+                const matchResult = !resultFilter || (item.result || '').toUpperCase() === resultFilter;
+                return matchRound && matchResult;
+            });
+
+            const tbody = document.getElementById('interviewsTbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">No interview records match the filter.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(i => {
+                const isSelected = i.result === 'SELECTED';
+                const isRejected = i.result === 'REJECTED';
+                const badge = isSelected ? 'badge-selected' : (isRejected ? 'badge-rejected' : 'badge-pending');
+                const isPending = i.result === 'PENDING' || i.status === 'SCHEDULED';
+
+                return `
+                    <tr>
+                        <td><strong>${escape(i.candidateName || 'Candidate')}</strong></td>
+                        <td><span style="font-weight: 600;">${escape(i.roundName)}</span></td>
+                        <td>${escape(i.interviewerName || 'Interviewer')}</td>
+                        <td>${i.scheduledDate} ${i.scheduledTime ? '(' + i.scheduledTime.substring(0, 5) + ')' : ''}</td>
+                        <td>
+                            <div>${escape(i.mode || '')}</div>
+                            ${i.meetingLink ? `<a href="${escape(i.meetingLink)}" target="_blank" style="font-size: 11px; color: var(--primary); text-decoration: underline;">Join Link &rarr;</a>` : ''}
+                        </td>
+                        <td><span class="badge ${badge}">${i.result}</span></td>
+                        <td style="max-width: 280px; font-style: italic;">${escape(i.remarks || (isPending ? 'Pending evaluation' : ''))}</td>
+                        <td>
+                            ${isPending ? `
+                                <button class="btn btn-primary btn-sm" onclick="openResultModal('${i.id}', '${escape(i.roundName)}')">Update Result</button>
+                            ` : `
+                                <span style="color: var(--muted); font-size: 11px;">Completed</span>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function openResultModal(roundId, roundName) {
+            document.getElementById('formResult').reset();
+            document.getElementById('res_round_id').value = roundId;
+            document.getElementById('res_round_name').value = roundName;
+            openModal('modalResult');
+        }
+
+        async function saveInterviewResult(e) {
+            e.preventDefault();
+            const id = document.getElementById('res_round_id').value;
+            const data = {
+                result: document.getElementById('res_outcome').value,
+                remarks: document.getElementById('res_remarks').value
+            };
+
+            const res = await fetch(`${API}/interviews/${id}/result`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                closeModal('modalResult');
+                loadInterviews();
+                loadCandidates();
+                alert('Result updated!');
+            } else {
+                alert('Failed to update result');
+            }
+        }
+
+        // 5. Candidate Interview History
+        async function viewHistory(candId) {
+            const res = await fetch(`${API}/candidates/${candId}/history`);
+            const data = await res.json();
+            const cand = data.candidate;
+
+            document.getElementById('historyTitle').textContent = `Interview History: ${cand.name}`;
+            document.getElementById('historyDetails').innerHTML = `
+                <div style="background: #f8fafc; padding: 10px; border-radius: 6px; margin-bottom: 14px; font-size: 13px;">
+                    <strong>Email:</strong> ${cand.email} &bull; <strong>Overall Status:</strong> ${cand.overallStatus}<br>
+                    <strong>Current Stage:</strong> ${cand.currentStage || 'Application Received'}
+                </div>
+            `;
+
+            const timeline = document.getElementById('historyTimeline');
+            if (!data.rounds || data.rounds.length === 0) {
+                timeline.innerHTML = '<p style="color: var(--muted);">No rounds scheduled yet.</p>';
+            } else {
+                timeline.innerHTML = data.rounds.map(r => `
+                    <div class="timeline-item">
+                        <div style="display: flex; justify-content: space-between;">
+                            <strong>${escape(r.roundName)}</strong>
+                            <span class="badge ${r.result === 'SELECTED' ? 'badge-selected' : (r.result === 'REJECTED' ? 'badge-rejected' : 'badge-pending')}">${r.result}</span>
+                        </div>
+                        <div style="font-size: 12px; color: var(--muted); margin: 2px 0;">
+                            Interviewer: ${escape(r.interviewerName || '')} &bull; Date: ${r.scheduledDate} &bull; Mode: ${escape(r.mode || '')}
+                        </div>
+                        ${r.meetingLink ? `<div style="font-size: 12px; margin: 3px 0;"><strong>Meeting Link:</strong> <a href="${escape(r.meetingLink)}" target="_blank" style="color: var(--primary); text-decoration: underline;">Join Interview</a></div>` : ''}
+                        ${r.remarks ? `<div style="font-size: 12px; font-style: italic; background: #f1f5f9; padding: 6px; border-radius: 4px; margin-top: 4px;">"${escape(r.remarks)}"</div>` : ''}
+                    </div>
+                `).join('');
+            }
+
+            openModal('modalHistory');
+        }
+
+        function escape(s) {
+            if (!s) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // Initialize
+        loadKeycloakEmployees();
+        loadCandidates();
+    </script>
+</body>
+</html>

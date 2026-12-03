@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Portal - Apply & Track Interview Results</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --border: #cbd5e1;
+            --text: #0f172a;
+            --muted: #64748b;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 30px 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        .container {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            max-width: 680px;
+            width: 100%;
+            padding: 32px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .portal-nav {
+            display: flex;
+            gap: 8px;
+            border-bottom: 2px solid var(--border);
+            margin-bottom: 24px;
+        }
+
+        .portal-tab-btn {
+            background: none;
+            border: none;
+            padding: 10px 16px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            border-radius: 6px 6px 0 0;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .portal-tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .form-full {
+            grid-column: span 2;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .form-group label span {
+            color: #dc2626;
+        }
+
+        .form-group input {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 11px;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-submit:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* Status Tracker Styles */
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-box button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .status-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-applied { background: #e2e8f0; color: #475569; }
+        .badge-inprogress { background: #dbeafe; color: #1e40af; }
+        .badge-selected { background: #dcfce7; color: #16a34a; }
+        .badge-rejected { background: #fee2e2; color: #dc2626; }
+        .badge-pending { background: #fef3c7; color: #d97706; }
+
+        .timeline {
+            border-left: 2px solid var(--border);
+            padding-left: 18px;
+            margin-top: 16px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 18px;
+        }
+
+        .timeline-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+
+        .timeline-box {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .timeline-title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .remarks-quote {
+            font-size: 12px;
+            font-style: italic;
+            color: #334155;
+            background: #f1f5f9;
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin-top: 6px;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Success Card */
+        .success-box {
+            display: none;
+            text-align: center;
+            padding: 30px 10px;
+        }
+
+        .success-icon {
+            width: 56px;
+            height: 56px;
+            background: #dcfce7;
+            color: var(--success);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            margin: 0 auto 14px auto;
+        }
+
+        .success-box h2 {
+            font-size: 20px;
+            color: var(--success);
+            margin-bottom: 8px;
+        }
+
+        .success-box p {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .footer-note {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .footer-note a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Navigation Tabs for Candidate -->
+        <div class="portal-nav">
+            <button class="portal-tab-btn active" id="tabBtnApply" onclick="switchPortalTab('apply')">1. Submit Application</button>
+            <button class="portal-tab-btn" id="tabBtnTrack" onclick="switchPortalTab('track')">2. Track Interview Results</button>
+        </div>
+
+        <!-- TAB 1: APPLICATION FORM -->
+        <div id="sectionApply">
+            <div class="header">
+                <h1>Careers &bull; Submit Your Profile</h1>
+                <p>Fill out your details below to apply for open positions. Our team will review and schedule your rounds.</p>
+            </div>
+
+            <form id="candidateApplicationForm" onsubmit="submitApplication(event)">
+                <div class="form-grid">
+                    <div class="form-group form-full">
+                        <label>Full Name <span>*</span></label>
+                        <input type="text" id="name" required placeholder="e.g. Rahul Sharma">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email Address <span>*</span></label>
+                        <input type="email" id="email" required placeholder="rahul.sharma@example.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Phone Number <span>*</span></label>
+                        <input type="tel" id="phone" required placeholder="+91-9876543210">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Total Experience (Years) <span>*</span></label>
+                        <input type="number" step="0.5" id="experience" required placeholder="e.g. 3.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Current Employer / Company</label>
+                        <input type="text" id="company" placeholder="e.g. TCS / Infosys / Fresher">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Current CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="current_ctc" placeholder="e.g. 6.5">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Expected CTC (₹ LPA)</label>
+                        <input type="number" step="0.1" id="expected_ctc" placeholder="e.g. 10.0">
+                    </div>
+
+                    <div class="form-group form-full">
+                        <label>Notice Period (Days)</label>
+                        <input type="number" id="notice_period" placeholder="e.g. 30 (or 0 for Immediate)">
+                    </div>
+
+                    <div class="form-group form-full">
+                        <label>Resume Link / Portfolio URL</label>
+                        <input type="url" id="resume_url" placeholder="https://drive.google.com/... or LinkedIn URL">
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-submit">Submit Application</button>
+            </form>
+        </div>
+
+        <!-- TAB 2: TRACK STATUS & RESULTS -->
+        <div id="sectionTrack" style="display: none;">
+            <div class="header">
+                <h1>Track Your Application & Results</h1>
+                <p>Enter your registered email address to see your real-time interview outcomes (R1, R2, HR).</p>
+            </div>
+
+            <div class="search-box">
+                <input type="email" id="trackEmail" placeholder="Enter your registered email (e.g. rohan.sharma.test@example.com)">
+                <button type="button" onclick="trackStatus()">Check Results</button>
+            </div>
+
+            <!-- Dynamic Result Display Container -->
+            <div id="trackResultDisplay">
+                <p style="text-align: center; color: var(--muted); font-size: 13px; padding: 20px;">
+                    Enter your email above and click <strong>Check Results</strong>.
+                </p>
+            </div>
+        </div>
+
+        <!-- SUCCESS CONFIRMATION -->
+        <div id="successSection" class="success-box">
+            <div class="success-icon">&#10003;</div>
+            <h2>Application Submitted Successfully!</h2>
+            <p>Thank you for submitting your profile. Your application is now in our system.</p>
+            <p style="font-size: 13px; color: var(--muted);">You can track whether you clear R1, R2, or HR round anytime using the <strong>Track Interview Results</strong> tab with your registered email.</p>
+            <button class="btn-submit" style="max-width: 240px; margin: 0 auto;" onclick="resetForm()">Submit Another Profile</button>
+        </div>
+
+        <div class="footer-note">
+            Internal HR Recruiter? <a href="/index.html">Go to HRMS Dashboard &rarr;</a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api/v1/candidates';
+
+        function switchPortalTab(tab) {
+            document.getElementById('tabBtnApply').classList.toggle('active', tab === 'apply');
+            document.getElementById('tabBtnTrack').classList.toggle('active', tab === 'track');
+            document.getElementById('sectionApply').style.display = (tab === 'apply') ? 'block' : 'none';
+            document.getElementById('sectionTrack').style.display = (tab === 'track') ? 'block' : 'none';
+            document.getElementById('successSection').style.display = 'none';
+        }
+
+        // 1. Submit Application
+        async function submitApplication(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Submitting Application...';
+
+            const payload = {
+                name: document.getElementById('name').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                experienceYears: parseFloat(document.getElementById('experience').value) || 0,
+                currentCompany: document.getElementById('company').value.trim() || 'N/A',
+                currentCtc: parseFloat(document.getElementById('current_ctc').value) || null,
+                expectedCtc: parseFloat(document.getElementById('expected_ctc').value) || null,
+                noticePeriod: parseInt(document.getElementById('notice_period').value) || null,
+                resumeUrl: document.getElementById('resume_url').value.trim() || null
+            };
+
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.message || 'Failed to submit application');
+                }
+
+                document.getElementById('sectionApply').style.display = 'none';
+                document.getElementById('successSection').style.display = 'block';
+            } catch (err) {
+                alert('Submission Error: ' + err.message);
+                btn.disabled = false;
+                btn.textContent = 'Submit Application';
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('candidateApplicationForm').reset();
+            document.getElementById('sectionApply').style.display = 'block';
+            document.getElementById('successSection').style.display = 'none';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('submitBtn').textContent = 'Submit Application';
+        }
+
+        // 2. Track Interview Results
+        async function trackStatus() {
+            const email = document.getElementById('trackEmail').value.trim();
+            const display = document.getElementById('trackResultDisplay');
+
+            if (!email) {
+                alert('Please enter your registered email address.');
+                return;
+            }
+
+            display.innerHTML = '<p style="text-align: center; color: var(--muted); padding: 15px;">Looking up your application records...</p>';
+
+            try {
+                const res = await fetch(`${API_BASE}/track?email=${encodeURIComponent(email)}`);
+                if (!res.ok) {
+                    if (res.status === 404) {
+                        display.innerHTML = `
+                            <div style="background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; padding: 14px; border-radius: 8px; font-size: 13px; text-align: center;">
+                                No application found matching email <strong>${escape(email)}</strong>. Please verify the email you applied with.
+                            </div>
+                        `;
+                        return;
+                    }
+                    throw new Error('Failed to fetch status');
+                }
+
+                const data = await res.json();
+                const cand = data.candidate;
+                const rounds = data.rounds || [];
+
+                let statusBadgeClass = 'badge-applied';
+                let statusLabel = cand.overallStatus || 'APPLIED';
+                if (statusLabel === 'IN_PROGRESS') statusBadgeClass = 'badge-inprogress';
+                if (statusLabel === 'SELECTED') statusBadgeClass = 'badge-selected';
+                if (statusLabel === 'REJECTED') statusBadgeClass = 'badge-rejected';
+
+                let html = `
+                    <div class="status-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <strong style="font-size: 16px;">${escape(cand.name)}</strong>
+                            <span class="badge ${statusBadgeClass}">${statusLabel}</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">
+                            Email: <strong>${escape(cand.email)}</strong> &bull; Experience: ${cand.experienceYears || 0} yrs
+                        </div>
+                        <div style="font-size: 13px; background: white; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);">
+                            Current Stage: <strong>${escape(cand.currentStage || 'Application Received')}</strong>
+                        </div>
+                    </div>
+                `;
+
+                if (rounds.length === 0) {
+                    html += `
+                        <div style="background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 14px; border-radius: 8px; font-size: 13px; text-align: center;">
+                            Your profile has been received. Our HR team has not scheduled your Round 1 interview yet. You will receive an update soon!
+                        </div>
+                    `;
+                } else {
+                    html += `<h3 style="font-size: 14px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px;">Your Interview Rounds Timeline</h3>`;
+                    html += `<div class="timeline">`;
+
+                    rounds.forEach(r => {
+                        const isSelected = (r.result || '').toUpperCase() === 'SELECTED';
+                        const isRejected = (r.result || '').toUpperCase() === 'REJECTED';
+                        let badgeClass = isSelected ? 'badge-selected' : (isRejected ? 'badge-rejected' : 'badge-pending');
+                        let resultText = isSelected ? 'CLEARED &bull; PASSED' : (isRejected ? 'NOT CLEARED &bull; REJECTED' : 'SCHEDULED &bull; PENDING');
+
+                        html += `
+                            <div class="timeline-item">
+                                <div class="timeline-box">
+                                    <div class="timeline-title-row">
+                                        <strong style="font-size: 14px;">${escape(r.roundName)}</strong>
+                                        <span class="badge ${badgeClass}">${resultText}</span>
+                                    </div>
+                                    <div style="font-size: 12px; color: var(--muted); margin-bottom: 4px;">
+                                        Date: ${r.scheduledDate} ${r.scheduledTime ? '(' + r.scheduledTime.substring(0, 5) + ')' : ''} &bull; Mode: ${escape(r.mode || '')}
+                                    </div>
+                                    ${r.meetingLink ? `
+                                        <div style="margin: 6px 0; font-size: 13px;">
+                                            <span style="font-weight: 600;">Meeting Link / Venue:</span> 
+                                            <a href="${escape(r.meetingLink)}" target="_blank" style="color: var(--primary); font-weight: 600; text-decoration: underline;">
+                                                Join Interview &rarr;
+                                            </a>
+                                            <span style="font-size: 11px; color: var(--muted); margin-left: 4px;">(${escape(r.meetingLink)})</span>
+                                        </div>
+                                    ` : ''}
+                                    ${r.remarks ? `<div class="remarks-quote">Interviewer Feedback: "${escape(r.remarks)}"</div>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `</div>`;
+                }
+
+                display.innerHTML = html;
+            } catch (err) {
+                display.innerHTML = `<div style="color: red; text-align: center; font-size: 13px;">Error checking status: ${err.message}</div>`;
+            }
+        }
+
+        function escape(s) {
+            if (!s) return '';
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
